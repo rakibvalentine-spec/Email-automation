@@ -10,7 +10,7 @@ service cloud.firestore {
     // --- Primitive Helpers ---
     function isAuthorizedAdmin() {
       return request.auth != null
-        && request.auth.token.email == 'rakib.valentine@gmail.com'
+        && request.auth.token.email in ['rakib.valentine@gmail.com', 'abrarplus26@gmail.com']
         && request.auth.token.email_verified == true;
     }
 

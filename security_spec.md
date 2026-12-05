@@ -1,7 +1,7 @@
 # Security Specification — Email Automation Admin
 
 ## 1. Data Invariants
-1. **Single-Admin Isolation**: Only an authenticated user whose verified token email is `rakib.valentine@gmail.com` (`request.auth.token.email_verified == true`) may read or write any document in `templates`, `email_list`, or `followup_list`. All other paths are denied by default.
+1. **Admin Isolation**: Only an authenticated user whose verified token email is in `['rakib.valentine@gmail.com', 'abrarplus26@gmail.com']` (`request.auth.token.email_verified == true`) may read or write any document in `templates`, `email_list`, or `followup_list`. All other paths are denied by default.
 2. **Template ID Allowlist**: Only the 4 canonical template IDs (`re_main`, `re_followup`, `fashion_main`, `fashion_followup`) may exist in `templates`. Immutable metadata (`label`, `type`, `niche`) cannot be altered after creation; updates may only modify `subject`, `body`, and `updatedAt`.
 3. **Email-Keyed Duplicate Prevention**: Every document in `email_list` and `followup_list` must have a document ID equal to a valid normalized lowercase email address (`^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$`) matching `request.resource.data.email`.
 4. **Follow-up Prerequisite Invariant**: A document in `followup_list/{emailId}` can ONLY be created if `/email_list/{emailId}` already exists.

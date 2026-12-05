@@ -6,7 +6,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { auth, createGoogleProvider } from '../lib/firebase';
+import { auth, createGoogleProvider, isAuthorizedEmail } from '../lib/firebase';
 
 interface GmailAuthContextValue {
   user: User | null;
@@ -35,8 +35,20 @@ export function GmailAuthProvider({ children }: { children: React.ReactNode }) {
   const cachedTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
+        if (!isAuthorizedEmail(firebaseUser.email)) {
+          cachedTokenRef.current = null;
+          setUser(null);
+          setAccessToken(null);
+          setAuthError('Access denied');
+          try {
+            await signOut(auth);
+          } catch {
+            // Ignore secondary sign-out errors
+          }
+          return;
+        }
         setUser(firebaseUser);
         if (!cachedTokenRef.current && !isSigningInRef.current) {
           setAccessToken(null);
@@ -58,6 +70,16 @@ export function GmailAuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const provider = createGoogleProvider(forceConsent);
       const result = await signInWithPopup(auth, provider);
+
+      if (!isAuthorizedEmail(result.user.email)) {
+        cachedTokenRef.current = null;
+        setUser(null);
+        setAccessToken(null);
+        await signOut(auth);
+        setAuthError('Access denied');
+        return null;
+      }
+
       const credential = GoogleAuthProvider.credentialFromResult(result);
       const token = credential?.accessToken ?? null;
 
