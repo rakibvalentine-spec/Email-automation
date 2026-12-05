@@ -1,0 +1,131 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isAuthorizedAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'rakib.valentine@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTemplateId(id) {
+      return id is string && id in ['re_main', 're_followup', 'fashion_main', 'fashion_followup'];
+    }
+
+    function isValidEmailId(id) {
+      return id is string
+        && id.size() >= 3
+        && id.size() <= 254
+        && id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidTemplate(data, templateId) {
+      return data.keys().hasAll(['label', 'type', 'niche', 'subject', 'body', 'updatedAt'])
+        && data.keys().hasOnly(['label', 'type', 'niche', 'subject', 'body', 'updatedAt'])
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 100
+        && data.type is string && data.type in ['main', 'followup']
+        && data.niche is string && data.niche in ['real_estate', 'fashion']
+        && (
+          (templateId == 're_main' && data.type == 'main' && data.niche == 'real_estate') ||
+          (templateId == 're_followup' && data.type == 'followup' && data.niche == 'real_estate') ||
+          (templateId == 'fashion_main' && data.type == 'main' && data.niche == 'fashion') ||
+          (templateId == 'fashion_followup' && data.type == 'followup' && data.niche == 'fashion')
+        )
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 300
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 10000
+        && data.updatedAt == request.time;
+    }
+
+    function isValidEmailLead(data, emailId) {
+      return data.keys().hasAll(['name', 'phone', 'email', 'niche', 'templateId', 'subject', 'draftId', 'createdAt'])
+        && data.keys().hasOnly(['name', 'phone', 'email', 'niche', 'templateId', 'subject', 'draftId', 'createdAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 150
+        && data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 50
+        && data.email is string && data.email == emailId
+        && data.niche is string && data.niche in ['real_estate', 'fashion']
+        && data.templateId is string && data.templateId in ['re_main', 'fashion_main']
+        && (
+          (data.templateId == 're_main' && data.niche == 'real_estate') ||
+          (data.templateId == 'fashion_main' && data.niche == 'fashion')
+        )
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 300
+        && data.draftId is string && data.draftId.size() >= 1 && data.draftId.size() <= 200
+        && data.createdAt == request.time;
+    }
+
+    function isValidFollowupLead(data, emailId) {
+      return data.keys().hasAll(['name', 'email', 'niche', 'templateId', 'subject', 'draftId', 'createdAt'])
+        && data.keys().hasOnly(['name', 'email', 'niche', 'templateId', 'subject', 'draftId', 'createdAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 150
+        && data.email is string && data.email == emailId
+        && data.niche is string && data.niche in ['real_estate', 'fashion']
+        && data.templateId is string && data.templateId in ['re_followup', 'fashion_followup']
+        && (
+          (data.templateId == 're_followup' && data.niche == 'real_estate') ||
+          (data.templateId == 'fashion_followup' && data.niche == 'fashion')
+        )
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 300
+        && data.draftId is string && data.draftId.size() >= 1 && data.draftId.size() <= 200
+        && data.createdAt == request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // 4 canonical outreach templates
+    match /templates/{templateId} {
+      allow get: if isAuthorizedAdmin() && isValidTemplateId(templateId);
+      allow list: if isAuthorizedAdmin();
+      allow create: if isAuthorizedAdmin()
+        && isValidTemplateId(templateId)
+        && isValidTemplate(incoming(), templateId);
+      allow update: if isAuthorizedAdmin()
+        && isValidTemplateId(templateId)
+        && isValidTemplate(incoming(), templateId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['subject', 'body', 'updatedAt'])
+        && incoming().label == existing().label
+        && incoming().type == existing().type
+        && incoming().niche == existing().niche;
+      allow delete: if false;
+    }
+
+    // Main outreach leads (doc ID = normalized lowercase email)
+    match /email_list/{emailId} {
+      allow get: if isAuthorizedAdmin() && isValidEmailId(emailId);
+      allow list: if isAuthorizedAdmin();
+      allow create: if isAuthorizedAdmin()
+        && isValidEmailId(emailId)
+        && isValidEmailLead(incoming(), emailId)
+        && exists(/databases/$(database)/documents/templates/$(incoming().templateId));
+      allow update: if false;
+      allow delete: if isAuthorizedAdmin() && isValidEmailId(emailId);
+    }
+
+    // Follow-up outreach leads (doc ID = normalized lowercase email; must exist in email_list)
+    match /followup_list/{emailId} {
+      allow get: if isAuthorizedAdmin() && isValidEmailId(emailId);
+      allow list: if isAuthorizedAdmin();
+      allow create: if isAuthorizedAdmin()
+        && isValidEmailId(emailId)
+        && isValidFollowupLead(incoming(), emailId)
+        && exists(/databases/$(database)/documents/email_list/$(emailId))
+        && exists(/databases/$(database)/documents/templates/$(incoming().templateId));
+      allow update: if false;
+      allow delete: if isAuthorizedAdmin() && isValidEmailId(emailId);
+    }
+  }
+}

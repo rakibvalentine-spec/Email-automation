@@ -1,0 +1,6 @@
+{
+  "name": "Email Automation Admin",
+  "description": "Private admin panel for creating Gmail outreach drafts with duplicate checking, follow-up tracking, and template management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

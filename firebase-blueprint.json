@@ -1,0 +1,163 @@
+{
+  "entities": {
+    "Template": {
+      "title": "Email Template",
+      "description": "Reusable plain-text outreach email template for Real Estate or Fashion niches.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "Display label for the template.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "type": {
+          "type": "string",
+          "description": "Whether this is a main outreach email or a follow-up.",
+          "enum": ["main", "followup"]
+        },
+        "niche": {
+          "type": "string",
+          "description": "Target industry niche.",
+          "enum": ["real_estate", "fashion"]
+        },
+        "subject": {
+          "type": "string",
+          "description": "Email subject line (may optionally contain {{name}}).",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "body": {
+          "type": "string",
+          "description": "Plain-text email body preserving exact line breaks (may optionally contain {{name}}).",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the template was last updated."
+        }
+      },
+      "required": ["label", "type", "niche", "subject", "body", "updatedAt"]
+    },
+    "EmailLead": {
+      "title": "Main Outreach Lead",
+      "description": "A lead who has received a main Gmail outreach draft. Document ID is the normalized email.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Contact or agency name.",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact phone number.",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Trimmed, lowercased email address matching the document ID.",
+          "minLength": 3,
+          "maxLength": 254,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "niche": {
+          "type": "string",
+          "description": "Target industry niche derived from the selected template.",
+          "enum": ["real_estate", "fashion"]
+        },
+        "templateId": {
+          "type": "string",
+          "description": "ID of the main template used.",
+          "enum": ["re_main", "fashion_main"]
+        },
+        "subject": {
+          "type": "string",
+          "description": "Resolved subject line used in the Gmail draft.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "draftId": {
+          "type": "string",
+          "description": "Gmail Draft ID returned by the Gmail API.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the draft record was saved."
+        }
+      },
+      "required": ["name", "phone", "email", "niche", "templateId", "subject", "draftId", "createdAt"]
+    },
+    "FollowupLead": {
+      "title": "Follow-up Outreach Lead",
+      "description": "A lead who has received a follow-up Gmail outreach draft. Document ID is the normalized email.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Contact or agency name.",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Trimmed, lowercased email address matching the document ID.",
+          "minLength": 3,
+          "maxLength": 254,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "niche": {
+          "type": "string",
+          "description": "Target industry niche derived from the selected template.",
+          "enum": ["real_estate", "fashion"]
+        },
+        "templateId": {
+          "type": "string",
+          "description": "ID of the follow-up template used.",
+          "enum": ["re_followup", "fashion_followup"]
+        },
+        "subject": {
+          "type": "string",
+          "description": "Resolved subject line used in the Gmail draft.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "draftId": {
+          "type": "string",
+          "description": "Gmail Draft ID returned by the Gmail API.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the follow-up draft record was saved."
+        }
+      },
+      "required": ["name", "email", "niche", "templateId", "subject", "draftId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/templates/{templateId}": {
+      "schema": { "$ref": "#/entities/Template" },
+      "description": "The 4 outreach email templates (re_main, re_followup, fashion_main, fashion_followup)."
+    },
+    "/email_list/{emailId}": {
+      "schema": { "$ref": "#/entities/EmailLead" },
+      "description": "Main outreach leads keyed by normalized lowercase email address."
+    },
+    "/followup_list/{emailId}": {
+      "schema": { "$ref": "#/entities/FollowupLead" },
+      "description": "Follow-up outreach leads keyed by normalized lowercase email address; requires existing email_list record."
+    }
+  }
+}
