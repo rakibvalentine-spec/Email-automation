@@ -6,7 +6,12 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { auth, createGoogleProvider, isAuthorizedEmail } from '../lib/firebase';
+import {
+  auth,
+  createGoogleProvider,
+  DRAFT_GMAIL_ACCOUNT,
+  isDraftGmailAccount,
+} from '../lib/firebase';
 
 interface GmailAuthContextValue {
   user: User | null;
@@ -37,11 +42,11 @@ export function GmailAuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
-        if (!isAuthorizedEmail(firebaseUser.email)) {
+        if (!isDraftGmailAccount(firebaseUser.email)) {
           cachedTokenRef.current = null;
           setUser(null);
           setAccessToken(null);
-          setAuthError('Access denied');
+          setAuthError(`Please sign in with ${DRAFT_GMAIL_ACCOUNT} to create email drafts.`);
           try {
             await signOut(auth);
           } catch {
@@ -71,12 +76,12 @@ export function GmailAuthProvider({ children }: { children: React.ReactNode }) {
       const provider = createGoogleProvider(forceConsent);
       const result = await signInWithPopup(auth, provider);
 
-      if (!isAuthorizedEmail(result.user.email)) {
+      if (!isDraftGmailAccount(result.user.email)) {
         cachedTokenRef.current = null;
         setUser(null);
         setAccessToken(null);
         await signOut(auth);
-        setAuthError('Access denied');
+        setAuthError(`Please sign in with ${DRAFT_GMAIL_ACCOUNT} to create email drafts.`);
         return null;
       }
 

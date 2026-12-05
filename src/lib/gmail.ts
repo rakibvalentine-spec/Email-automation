@@ -1,4 +1,6 @@
-export const GMAIL_DRAFTS_URL = 'https://mail.google.com/mail/u/0/#drafts';
+import { DRAFT_GMAIL_ACCOUNT } from './firebase';
+
+export const GMAIL_DRAFTS_URL = `https://mail.google.com/mail/?authuser=${encodeURIComponent(DRAFT_GMAIL_ACCOUNT)}#drafts`;
 
 export class GmailApiError extends Error {
   status: number;
@@ -28,6 +30,7 @@ export function buildGmailComposeUrl({
   body: string;
 }): string {
   const params = new URLSearchParams({
+    authuser: DRAFT_GMAIL_ACCOUNT,
     view: 'cm',
     fs: '1',
     to: to.trim(),

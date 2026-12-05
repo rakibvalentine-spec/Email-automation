@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, Mail } from 'lucide-react';
 import { useGmailAuth } from '../context/GmailAuthContext';
+import { DRAFT_GMAIL_ACCOUNT } from '../lib/firebase';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
 export function GmailConnectionBar() {
@@ -33,7 +34,7 @@ export function GmailConnectionBar() {
           >
             {sessionExpired
               ? 'Session expired, please sign in again'
-              : 'Connect Gmail to create drafts directly'}
+              : `Connect ${DRAFT_GMAIL_ACCOUNT} to create drafts directly`}
           </p>
           <p
             className={`mt-0.5 text-xs ${
